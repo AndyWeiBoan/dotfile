@@ -1,0 +1,272 @@
+diff --git i/DockMatcher.js w/DockMatcher.js
+index 87e8000..a0241fc 100644
+--- i/DockMatcher.js
++++ w/DockMatcher.js
+@@ -1510,13 +1510,6 @@ function createDesktopEntryIndex(desktopEntries) {
+             if (cleanNorm && !byNorm[cleanNorm]) byNorm[cleanNorm] = e;
+         }
+ 
+-        if (e.icon) {
+-            var icon = String(e.icon).toLowerCase();
+-            if (!byId[icon]) byId[icon] = e;
+-            var iconNorm = normalizeKey(icon);
+-            if (iconNorm && !byNorm[iconNorm]) byNorm[iconNorm] = e;
+-        }
+-
+         var eExecVal = getEntryExec(e);
+         if (eExecVal) {
+             var execBase = eExecVal.trim().split(/\s+/)[0].split("/").pop().toLowerCase();
+@@ -1524,6 +1517,18 @@ function createDesktopEntryIndex(desktopEntries) {
+         }
+     }
+ 
++    // Local: icon names last, once every app's own id is in. In the loop above, an
++    // app that borrows another's icon (a "Proxy Browser" with Icon=chromium)
++    // and happens to be listed first took over that app's id.
++    for (var k = 0; k < list.length; k++) {
++        var ie = unwrapEntry(list[k]);
++        if (!ie || !ie.icon) continue;
++        var icon = String(ie.icon).toLowerCase();
++        if (!byId[icon]) byId[icon] = ie;
++        var iconNorm = normalizeKey(icon);
++        if (iconNorm && !byNorm[iconNorm]) byNorm[iconNorm] = ie;
++    }
++
+     return { list: list, byId: byId, byName: byName, byNorm: byNorm, byExec: byExec, byStartupClass: byStartupClass };
+ }
+ 
+diff --git i/DockPanel.qml w/DockPanel.qml
+index cd92fa3..d0c4c0f 100644
+--- i/DockPanel.qml
++++ w/DockPanel.qml
+@@ -88,8 +88,10 @@ Item {
+     readonly property bool isBarTransparent: root.barStyleState === "none"
+ 
+     // Static Standard Dock Geometry (Strictly stable, no jumping/twitching on window state)
+-    readonly property real slotSize: 42
+-    readonly property real iconBaseSize: 24
++    readonly property real slotSize: 68
++    readonly property real iconBaseSize: 48
++    // Local: pointer is resting on the screen edge below the dock.
++    property bool edgeHovered: false
+ 
+     // Live 1D Rail Displacement for Main Dock Bar
+     property int dockDragActiveIndex: -1
+@@ -497,7 +499,7 @@ Item {
+     property int widgetPickerPreviousVisibilityOverride: DockSettings.VISIBILITY_OVERRIDE_FOLLOW
+     property string visibleWorkspace: "all"
+     property int autohideEdgeDepth: 1  // pixels from screen edge that trigger dock reveal
+-    readonly property int effectiveAutohideEdgeDepth: Math.max(4, Math.min(64, root.autohideEdgeDepth))
++    readonly property int effectiveAutohideEdgeDepth: Math.max(2, Math.min(64, root.autohideEdgeDepth))
+     property bool showFolderTitles: true
+     property bool showBadges: true
+     // Per-space pins for Omarchy Spaces (see savePinned).
+@@ -756,7 +758,7 @@ Item {
+         var anyOpenWidget = checkWidgetPanelsOpen()
+         var isDockWinHovered = !root.shouldSlideOut && root.anyDockSurfaceHovered()
+         var anyPopupsActive = root.isStackOpen || root.isMenuOpen || root.isEditingFolderTitle || root.isEditMode || (root.widgetPicker && root.widgetPicker.opened)
+-        var anyHover = isDockWinHovered || root.isStackHovered || root.isMenuHovered || root.isWidgetPanelHovered || anyOpenWidget || anyPopupsActive
++        var anyHover = root.edgeHovered || isDockWinHovered || root.isStackHovered || root.isMenuHovered || root.isWidgetPanelHovered || anyOpenWidget || anyPopupsActive
+         if (anyHover) {
+             autohideLeaveTimer.stop()
+             root.isDockHovered = true
+@@ -767,13 +769,13 @@ Item {
+ 
+     Timer {
+         id: autohideLeaveTimer
+-        interval: 1500
++        interval: 1000
+         repeat: false
+         onTriggered: {
+             if (!root.autohide) return
+             var anyOpenWidget = root.checkWidgetPanelsOpen()
+             var anyPopupsActive = root.isStackOpen || root.isMenuOpen || root.isEditingFolderTitle || root.isEditMode || (root.widgetPicker && root.widgetPicker.opened)
+-            var anyHover = root.anyDockSurfaceHovered() || root.isStackHovered || root.isMenuHovered || root.isWidgetPanelHovered || anyOpenWidget || anyPopupsActive
++            var anyHover = root.edgeHovered || root.anyDockSurfaceHovered() || root.isStackHovered || root.isMenuHovered || root.isWidgetPanelHovered || anyOpenWidget || anyPopupsActive
+             if (!anyHover) {
+                 root.isDockHovered = false
+                 if (DockSettings.shouldAutoDismissKeyboardReveal(root.visibilityMode, root.visibilityOverride)) {
+@@ -837,7 +839,7 @@ Item {
+         root.visibilityMode,
+         root.visibilityOverride,
+         root.isDockActive,
+-        root.isWorkspaceEmpty
++        false
+     )
+ 
+     function closeDockPopups() {
+@@ -3178,18 +3180,18 @@ Item {
+                 id: autohideTranslate
+                 x: {
+                     if (!root.shouldSlideOut) return 0
+-                    if (root.barPosition === "right") return -56
+-                    if (root.barPosition === "left") return 56
++                    if (root.barPosition === "right") return -(root.slotSize + 14)
++                    if (root.barPosition === "left") return (root.slotSize + 14)
+                     return 0
+                 }
+                 y: {
+                     if (!root.shouldSlideOut) return 0
+-                    if (root.barPosition === "top") return 56
+-                    if (root.barPosition === "bottom") return -56
++                    if (root.barPosition === "top") return (root.slotSize + 14)
++                    if (root.barPosition === "bottom") return -(root.slotSize + 14)
+                     return 0
+                 }
+-                Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+-                Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
++                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
++                Behavior on y { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+             }
+ 
+             Behavior on radius { NumberAnimation { duration: 200 } }
+@@ -3821,6 +3823,104 @@ Item {
+         }
+     }
+ 
++    // Local: the app menu is Omarchy's own AppGrid, whose "Keep in Dock" and
++    // drag-to-dock call back into the dock that opened it. This stands in for
++    // Omarchy's dock, on top of this one's pins.
++    QtObject {
++        id: appGridDock
++
++        property bool dragging: false
++
++        function cleanId(id) {
++            return String(id || "").replace(/\.desktop$/i, "")
++        }
++
++        // The pin holding an app: { index, stack }, stack being the folder's id
++        // when it is inside one, or null.
++        function findPin(id) {
++            var key = cleanId(id)
++            for (var i = 0; i < root.pinnedIds.length; i++) {
++                var item = root.pinnedIds[i]
++                if (typeof item === "string") {
++                    if (cleanId(item) === key) return { index: i, stack: "" }
++                } else if (item && item.isStack) {
++                    for (var a = 0; a < item.apps.length; a++)
++                        if (cleanId(item.apps[a]) === key) return { index: i, stack: String(item.id) }
++                }
++            }
++            return null
++        }
++
++        function isPinned(id) {
++            return findPin(id) !== null
++        }
++
++        function setPinned(id, pinned) {
++            var pin = findPin(id)
++            if (pinned === (pin !== null)) return
++            if (pin && pin.stack !== "")
++                root.setPinned(DockModel.removeFromStack(root.pinnedIds, pin.stack, cleanId(id)))
++            else
++                root.setPinned(DockModel.togglePinned(root.pinnedIds, cleanId(id), root.maxDockItems))
++        }
++
++        function launchEntry(entry) {
++            if (entry) appGridLibraryShim.launch(entry.id, appGridLibraryShim.entryName(entry))
++        }
++
++        // The dock comes up as soon as an app is dragged, so there is something
++        // to drop it on.
++        function moveExternalDrag(screen, x, y) {
++            if (dragging) return
++            dragging = true
++            appGridDragRelease.stop()
++            autohideLeaveTimer.stop()
++            root.visibilityOverride = DockSettings.VISIBILITY_OVERRIDE_SHOWN
++        }
++
++        function dropExternalDrag(screen, x, y, id) {
++            var key = cleanId(id)
++            if (!screen || !key) return
++            var size = root.isVertical ? screen.height : screen.width
++            var along = root.isVertical ? y : x
++            var fromEdge = root.barPosition === "top" ? screen.height - y
++                         : root.barPosition === "bottom" ? y
++                         : root.barPosition === "left" ? screen.width - x : x
++            var start = (size - root.totalDockDimension) / 2
++            if (fromEdge > root.slotSize * 1.6) return
++            if (along < start - root.slotSize || along > start + root.totalDockDimension + root.slotSize) return
++
++            var index = Math.round((along - start - root.leftWidgetsWidth - root.leftSeparatorSize) / root.slotSize)
++            var pins = root.pinnedIds.slice()
++            var pin = findPin(key)
++            // Already in a folder: leave it there rather than have it twice.
++            if (pin && pin.stack !== "") return
++            if (pin) {
++                pins.splice(pin.index, 1)
++                if (index > pin.index) index--
++            } else if (pins.length >= root.maxDockItems) return
++            pins.splice(Math.max(0, Math.min(pins.length, index)), 0, key)
++            root.setPinned(pins)
++        }
++
++        function endExternalDrag() {
++            if (!dragging) return
++            dragging = false
++            appGridDragRelease.restart()
++        }
++    }
++
++    // Stays up a moment after the drop, to show where the app went.
++    Timer {
++        id: appGridDragRelease
++        interval: 1200
++        onTriggered: {
++            root.visibilityOverride = DockSettings.VISIBILITY_OVERRIDE_FOLLOW
++            root.isDockHovered = false
++            root.evaluateHoverState()
++        }
++    }
++
+     Loader {
+         id: appGridLoader
+         source: "file:///usr/share/omarchy/shell/plugins/dock/AppGrid.qml"
+@@ -3828,7 +3928,7 @@ Item {
+         onLoaded: {
+             if (item) {
+                 item.appLibrary = appGridLibraryShim
+-                item.dock = null
++                item.dock = appGridDock
+             }
+         }
+     }
+@@ -3863,7 +3963,6 @@ Item {
+                 screen: modelData
+                 visible: root.dockAvailable
+                          && (root.visibilityMode === "hover" || root.visibilityMode === "hybrid")
+-                         && root.shouldSlideOut
+                          && root.screenShowsDock(modelData)
+                          && !root.fullscreenHidesDock(modelData)
+ 
+@@ -3880,8 +3979,8 @@ Item {
+                 anchors {
+                     top:    root.dockScreenPosition === "top"
+                     bottom: root.dockScreenPosition === "bottom"
+-                    left:   root.dockScreenPosition === "left"
+-                    right:  root.dockScreenPosition === "right"
++                    left:   !root.isVertical || root.dockScreenPosition === "left"
++                    right:  !root.isVertical || root.dockScreenPosition === "right"
+                 }
+ 
+                 margins {
+@@ -3909,9 +4008,14 @@ Item {
+                                 if (root.visibilityOverride === DockSettings.VISIBILITY_OVERRIDE_HIDDEN) {
+                                     root.visibilityOverride = DockSettings.VISIBILITY_OVERRIDE_FOLLOW
+                                 }
+-                                root.isDockHovered = true
+-                                autohideLeaveTimer.restart()
++                                root.edgeHovered = true
++                                root.evaluateHoverState()
+                             }
++                            onExited: {
++                                root.edgeHovered = false
++                                root.evaluateHoverState()
++                            }
++                            Component.onDestruction: root.edgeHovered = false
+                         }
+                     }
+                 }

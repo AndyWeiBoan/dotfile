@@ -1,0 +1,11 @@
+# Multiplied by base-size / 12, so icon-size 14 is 16 px. Stock: 26, 27, 16, 13, 12, 21.
+[font]
+base-size = 14
+
+[bar]
+size-horizontal = 35
+icon-slot = 29
+icon-canvas = 18
+icon-font = 15
+icon-size = 14
+status-slot = 23
