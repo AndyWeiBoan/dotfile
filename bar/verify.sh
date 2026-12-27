@@ -51,8 +51,11 @@ for f in "$HERE"/icons/svg/*.svg; do
   cmp -s "$f" "$HOME/.local/share/icons/hicolor/scalable/apps/$(basename "$f")" || missing=$((missing+1))
 done
 [ "$missing" = 0 ] && ok "own app icons" || bad "$missing own app icon(s) missing or different"
-find "$HOME/.local/share/icons" /usr/share/icons /usr/local/share/icons -maxdepth 1 -name WhiteSur-dark 2>/dev/null | grep -q . \
-  && ok "WhiteSur downloaded" || warn "WhiteSur not installed"
+ws=0
+for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons /usr/local/share/icons; do
+  [ -f "$d/WhiteSur-dark/index.theme" ] && ws=1
+done
+[ "$ws" = 1 ] && ok "WhiteSur installed" || warn "WhiteSur not installed"
 [ "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)" = "'WhiteSur-dark'" ] \
   && ok "WhiteSur in use" || warn "another icon theme is in use"
 if [ ! -e "$PLUGINS/netmojo.omdrop" ]; then warn "Omdrop not installed, so no AirDrop icon"
