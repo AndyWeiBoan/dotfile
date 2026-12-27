@@ -11,6 +11,7 @@ set -uo pipefail
 
 PLUGIN_ID="io.github.maajix.spotlight"
 UPSTREAM="https://github.com/maajix/omarchy-spotlight"
+TESTED="9667c62c6605f0f6125bb8954d26dc9ff1cd1b0a"   # 1.1.4, what the patch was made against
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PLUGIN_DIR="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
@@ -42,6 +43,10 @@ if git -C "$PLUGIN_DIR" apply --reverse --check "$PATCH_DIR/$PLUGIN_ID.patch" >/
   say "Patch is already applied -- nothing to do"
 elif git -C "$PLUGIN_DIR" apply "$PATCH_DIR/$PLUGIN_ID.patch" 2>/dev/null; then
   say "Patch applied"
+  omarchy restart shell
+elif [ -z "$(git -C "$PLUGIN_DIR" status --porcelain)" ] &&
+     git -C "$PLUGIN_DIR" checkout -q "$TESTED" && git -C "$PLUGIN_DIR" apply "$PATCH_DIR/$PLUGIN_ID.patch"; then
+  say "The patch does not fit version $version; using the tested 1.1.4 instead"
   omarchy restart shell
 else
   die "Patch does not apply to version $version. Upstream moved -- rebuild the
