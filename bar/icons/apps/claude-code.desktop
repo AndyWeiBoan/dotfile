@@ -1,0 +1,20 @@
+# Path= is not enough: gtk-launch honours it (so Launchpad opened in the right folder)
+# but nwg-dock parses Exec= and runs it without setting a working directory,
+# so the dock opened in $HOME. --dir is passed to the terminal itself, which
+# every launcher gets for free. Kept Path= as well for launchers that do use it.
+#
+# This inlines what omarchy-launch-tui does (exec setsid uwsm-app --
+# xdg-terminal-exec --app-id=... -e ...) because that script accepts no --dir.
+# uwsm-app keeps the terminal out of the compositor's own systemd scope.
+[Desktop Entry]
+Version=1.0
+Name=Claude Code
+Comment=Claude Code in a terminal
+Exec=setsid uwsm-app -- xdg-terminal-exec --app-id=org.omarchy.agent --dir=@DIR@ -e claude --permission-mode auto
+Path=@DIR@
+Terminal=false
+Type=Application
+Icon=claude-code
+StartupNotify=true
+StartupWMClass=org.omarchy.agent
+Categories=Development;

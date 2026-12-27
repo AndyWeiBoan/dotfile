@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><g transform="translate(12.50,12.50) scale(0.9512)">
+  <!-- macOS Launchpad: light rounded square holding a 3x3 grid of coloured tiles. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdfdfe"/>
+      <stop offset="1" stop-color="#dfe1e6"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#plate)"/>
+  <rect x="16.5" y="16.5" width="479" height="479" rx="111.5" ry="111.5" fill="none" stroke="#00000014" stroke-width="1"/>
+
+  <g>
+    <rect x="96"  y="96"  width="98" height="98" rx="26" ry="26" fill="#ff5f57"/>
+    <rect x="207" y="96"  width="98" height="98" rx="26" ry="26" fill="#ff9f2e"/>
+    <rect x="318" y="96"  width="98" height="98" rx="26" ry="26" fill="#ffd23d"/>
+
+    <rect x="96"  y="207" width="98" height="98" rx="26" ry="26" fill="#38c85a"/>
+    <rect x="207" y="207" width="98" height="98" rx="26" ry="26" fill="#2f9bff"/>
+    <rect x="318" y="207" width="98" height="98" rx="26" ry="26" fill="#5e5ce6"/>
+
+    <rect x="96"  y="318" width="98" height="98" rx="26" ry="26" fill="#af52de"/>
+    <rect x="207" y="318" width="98" height="98" rx="26" ry="26" fill="#ff6482"/>
+    <rect x="318" y="318" width="98" height="98" rx="26" ry="26" fill="#40c8e0"/>
+  </g>
+</g></svg>

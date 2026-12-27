@@ -1,0 +1,6 @@
+#!/bin/bash
+# Keep the WhiteSur (macOS) icon theme after a theme switch.
+# omarchy-theme-set-gnome resets the GNOME icon-theme to Yaru-blue unless the
+# theme ships an icons.theme file, so re-assert the choice here.
+[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || exit 0
+gsettings set org.gnome.desktop.interface icon-theme "WhiteSur-dark"

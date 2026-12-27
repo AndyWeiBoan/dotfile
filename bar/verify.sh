@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check that the bar, dock and cat are installed -- and, when the shell is
+# Check that the bar, dock, icons and cat are installed -- and, when the shell is
 # running, that it has really loaded them.
 #
 #   ./verify.sh          files and the running shell
@@ -44,6 +44,22 @@ for id in omarcat controlcenter; do
   [ -f "$PLUGINS/io.github.andyweiboan.$id/manifest.json" ] && ok "$id installed" || warn "$id not installed"
 done
 [ -f "$PLUGINS/io.github.andyweiboan.omarcat/ui/frames/runcat_sleep.svg" ] && ok "runcat frames present" || warn "omarcat is older than the runcat frames"
+
+echo "== icons =="
+missing=0
+for f in "$HERE"/icons/svg/*.svg; do
+  cmp -s "$f" "$HOME/.local/share/icons/hicolor/scalable/apps/$(basename "$f")" || missing=$((missing+1))
+done
+[ "$missing" = 0 ] && ok "own app icons" || bad "$missing own app icon(s) missing or different"
+find "$HOME/.local/share/icons" /usr/share/icons /usr/local/share/icons -maxdepth 1 -name WhiteSur-dark 2>/dev/null | grep -q . \
+  && ok "WhiteSur downloaded" || warn "WhiteSur not installed"
+[ "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null)" = "'WhiteSur-dark'" ] \
+  && ok "WhiteSur in use" || warn "another icon theme is in use"
+if [ ! -e "$PLUGINS/netmojo.omdrop" ]; then warn "Omdrop not installed, so no AirDrop icon"
+elif cmp -s "$HERE/icons/OmdropIcon.qml" "$PLUGINS/netmojo.omdrop/OmdropIcon.qml"; then
+  ok "AirDrop icon"
+  find -L "$PLUGINS/netmojo.omdrop" -maxdepth 1 -type l | grep -q . && bad "Omdrop has moved files: run ./install.sh again"
+else warn "Omdrop still has its own icon"; fi
 
 if [ "${1:-}" != "--files" ]; then
   echo "== running shell =="

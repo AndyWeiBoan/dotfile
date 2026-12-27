@@ -1,4 +1,4 @@
-# bar — bar、dock 和跑步的貓
+# bar — bar、dock、圖示和跑步的貓
 
 把 x1 上調好的 Omarchy bar 和 dock 裝到另一台機器。需要 **Omarchy 4.5 以上**。
 
@@ -20,8 +20,10 @@ cd dotfile/bar
 | 控制中心 | `omarchy-control-center`。下載不到就跳過，其他照裝 |
 | bar 排列 | 時鐘在最右邊，中間淨空，沒有 `<` 和 `···` |
 | 大小 | 圖示和左邊的工作區數字都比原廠大一點 |
+| App 圖示 | 自己畫的 Claude Code、Launchpad、計算機（`icons/svg/`），加上 [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme)（GPL-3.0，安裝時下載，約 45 MB） |
+| AirDrop 圖示 | 只有那台已經裝好 [Omdrop](https://github.com/netmojo-systems/omdrop-plugin) 才會換 |
 
-不會裝：App、桌布、dock 上釘的 App、Hyprland 設定、AirDrop。
+不會裝：App 本身、桌布、dock 上釘的 App、Hyprland 設定、Omdrop。
 
 ## dock 的 patch 改了什麼
 
@@ -40,5 +42,8 @@ cd dotfile/bar
 - `shell.json` 裡腳本不認識的小工具會留在原位。
 - 工作區數字沒有大小設定，所以是複製 Omarchy 自己的小工具改兩行。Omarchy 更新後再跑
   一次 `./install.sh`，就會用新版重做。
+- 圖示裝在自己的家目錄，不需要 sudo。已經有 WhiteSur 就不重新下載；已經有的 `.desktop`
+  不會被蓋掉。
+- 之後才裝 Omdrop，或 Omdrop 更新後面板打不開，再跑一次 `./install.sh`。
 - omarcat 附的取樣程式是 ARM 版；Intel/AMD 電腦會自動改用 Python 版，功能一樣，記憶體用得多一點。
 - omarcat 裡 `runcat` 的圖是 GPL-3.0，見該 repo 的 `ui/frames/NOTICE.md`。

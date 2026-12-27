@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the bar, dock and running cat as they are set up on the x1.
+# Install the bar, dock, icons and running cat as they are set up on the x1.
 #
 # Idempotent: run it again after an Omarchy or plugin update.
 #
@@ -7,7 +7,7 @@
 #   ./install.sh --no-restart  same, without restarting the shell
 #   ./install.sh --rollback    put shell.json / shell.toml back as they were
 #                              before the first install, and take out the
-#                              plugins this script added
+#                              plugins and icons this script added
 
 set -uo pipefail
 
@@ -38,6 +38,8 @@ restart_shell() {
   setsid omarchy-restart-shell >/dev/null 2>&1 </dev/null &
 }
 
+. "$HERE/icons.sh"
+
 # --------------------------------------------------------------- rollback
 rollback() {
   [ -f "$STATE/shell.json" ] || die "Nothing to roll back to in $STATE"
@@ -52,6 +54,7 @@ rollback() {
     say "Moved $id to $gone"
   done < <(sort -u "$STATE/added" 2>/dev/null)
   if grep -qx "$DOCK_ID" "$STATE/added" 2>/dev/null; then rm -f "$PATCHES/$DOCK_ID.patch"; fi
+  icons_rollback
   rm -f "$STATE/shell.json" "$STATE/shell.toml" "$STATE/added"
   say "Rolled back"
   restart_shell
@@ -110,6 +113,9 @@ cp "$patch" "$PATCHES/$DOCK_ID.patch"
 fetch "$CAT_ID" "$CAT_REPO" || warn "Could not download omarcat; carrying on without it"
 fetch "$CC_ID" "$CC_REPO" ||
   warn "Could not download the control center (is the repo private? run: gh auth setup-git); carrying on without it"
+
+# ------------------------------------------------------------------ icons
+icons_install
 
 # ------------------------------------------------------ workspace numbers
 # They have no size setting, so this is Omarchy's own widget with two lines
